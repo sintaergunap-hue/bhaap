@@ -1,0 +1,2666 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>IBEQ | Oil Spill Monitoring Dashboard</title>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+
+:root{
+  --bg:#081119;
+  --panel:#0e1f2b;
+  --panel2:#112531;
+  --border:rgba(56,204,224,.22);
+  --border2:rgba(56,204,224,.55);
+  --cyan:#2fd6e8;
+  --orange:#f2994a;
+  --yellow:#e8c547;
+  --red:#ef5b5b;
+  --green:#4fd1a5;
+  --text:#eaf2f6;
+  --muted:#7c94a3;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+html,body{
+  margin:0;
+  padding:0;
+  min-height:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Segoe UI,sans-serif;
+}
+
+button,
+select{
+  font-family:inherit;
+}
+
+#app{
+  min-height:100vh;
+}
+
+/* =========================
+HEADER
+========================= */
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:10px 20px;
+  background:linear-gradient(180deg,#0c1c27,#0a1620);
+  border-bottom:1px solid var(--border);
+  flex-wrap:wrap;
+}
+
+.topbar-left{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.logo{
+  width:40px;
+  height:40px;
+  border-radius:9px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#0c2632;
+  border:1px solid var(--border2);
+  font-size:20px;
+}
+
+.brand-title{
+  font-size:15px;
+  font-weight:bold;
+}
+
+.brand-sub{
+  color:var(--muted);
+  font-size:10.5px;
+  margin-top:3px;
+}
+
+.topbar-center{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.module-select,
+.back-btn{
+  background:var(--panel2);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:8px 12px;
+  font-size:12px;
+}
+
+.back-btn{
+  cursor:pointer;
+}
+
+.topbar-right{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.icon-btn{
+  width:34px;
+  height:34px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:7px;
+}
+
+.date-chip{
+  padding:8px 10px;
+  border-radius:7px;
+  border:1px solid var(--border);
+  background:var(--panel2);
+  color:var(--muted);
+  font-size:11px;
+}
+
+.share-btn{
+  border:0;
+  border-radius:7px;
+  padding:9px 14px;
+  background:var(--cyan);
+  color:#06232c;
+  font-weight:bold;
+  font-size:11px;
+}
+
+.avatar{
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(135deg,#8b5cf6,#d6409f);
+  font-size:11px;
+  font-weight:bold;
+}
+
+/* =========================
+MAIN LAYOUT
+========================= */
+
+.body-grid{
+  display:grid;
+  grid-template-columns:320px 1fr;
+  gap:14px;
+  padding:14px 16px 0;
+}
+
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.panel-header{
+  padding:12px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:12px;
+  font-weight:bold;
+}
+
+.dot{
+  color:var(--cyan);
+}
+
+.panel-body{
+  padding:12px 14px;
+}
+
+.map-panel{
+  min-height:520px;
+  display:flex;
+  flex-direction:column;
+}
+
+.map-wrap{
+  position:relative;
+  flex:1;
+}
+
+#mainMap,
+#detailMap1,
+#detailMap2{
+  width:100%;
+  height:100%;
+  min-height:450px;
+}
+
+.map-title{
+  position:absolute;
+  top:14px;
+  right:14px;
+  z-index:500;
+  padding:8px 11px;
+  border-radius:7px;
+  background:rgba(8,17,25,.9);
+  border:1px solid var(--border);
+  color:var(--muted);
+  font-size:10px;
+}
+
+.map-tabs{
+  position:absolute;
+  top:14px;
+  left:14px;
+  z-index:500;
+  display:flex;
+  gap:4px;
+  background:rgba(8,17,25,.9);
+  border:1px solid var(--border);
+  padding:4px;
+  border-radius:7px;
+}
+
+.map-tab{
+  padding:6px 10px;
+  color:var(--muted);
+  font-size:10.5px;
+  cursor:pointer;
+  border-radius:5px;
+}
+
+.map-tab.active{
+  background:var(--cyan);
+  color:#06232c;
+  font-weight:bold;
+}
+
+/* =========================
+TABLE
+========================= */
+
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+th{
+  color:var(--muted);
+  font-size:9.5px;
+  text-align:left;
+  padding:6px;
+  border-bottom:1px solid var(--border);
+}
+
+td{
+  padding:7px 6px;
+  font-size:10.5px;
+  border-bottom:1px solid rgba(56,204,224,.08);
+}
+
+tbody tr{
+  cursor:pointer;
+}
+
+tbody tr:hover{
+  background:rgba(47,214,232,.07);
+}
+
+.status{
+  display:inline-block;
+  border-radius:20px;
+  padding:2px 7px;
+  font-size:9px;
+  font-weight:bold;
+}
+
+.status-aktif{
+  background:rgba(239,91,91,.15);
+  color:var(--red);
+}
+
+.status-pemulihan{
+  background:rgba(232,197,71,.15);
+  color:var(--yellow);
+}
+
+.status-selesai{
+  background:rgba(79,209,165,.15);
+  color:var(--green);
+}
+
+.section-label{
+  margin:14px 0 7px;
+  color:var(--muted);
+  font-size:9.5px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  font-weight:bold;
+}
+
+.legend-row{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  color:var(--muted);
+  font-size:10.5px;
+  margin:5px 0;
+}
+
+.swatch{
+  width:12px;
+  height:12px;
+  border-radius:3px;
+}
+
+/* =========================
+STATS
+========================= */
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  padding:14px 16px;
+}
+
+.stat{
+  padding:14px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+
+.stat-label{
+  color:var(--muted);
+  font-size:10.5px;
+  margin-bottom:7px;
+}
+
+.stat-value{
+  font-size:24px;
+  font-weight:bold;
+}
+
+/* =========================
+DETAIL
+========================= */
+
+#detailView{
+  display:none;
+}
+
+.detail-grid{
+  display:grid;
+  grid-template-columns:320px 1fr;
+  gap:14px;
+  padding:14px 16px;
+}
+
+.detail-left{
+  min-height:520px;
+}
+
+.detail-map{
+  min-height:520px;
+}
+
+.mini-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+
+.mini-stat{
+  padding:10px;
+  background:#0c1d28;
+  border:1px solid var(--border);
+  border-radius:8px;
+}
+
+.mini-value{
+  color:var(--cyan);
+  font-weight:bold;
+  font-size:17px;
+}
+
+.mini-label{
+  color:var(--muted);
+  font-size:9px;
+  margin-top:3px;
+}
+
+.info-table td:first-child{
+  color:var(--muted);
+  width:42%;
+}
+
+.info-text{
+  color:var(--muted);
+  font-size:10.5px;
+  line-height:1.5;
+}
+
+.chart-panel{
+  margin:0 16px 16px;
+  min-height:250px;
+}
+
+.chart-wrap{
+  height:210px;
+  padding:12px 18px;
+}
+
+/* =========================
+LOADING
+========================= */
+
+#loading{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  background:#081119;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+}
+
+.loading-icon{
+  font-size:38px;
+}
+
+.loading-text{
+  color:var(--muted);
+  font-size:13px;
+}
+
+.loading-error{
+  color:var(--red);
+  max-width:600px;
+  text-align:center;
+  line-height:1.5;
+}
+
+/* =========================
+PULSE MARKER
+========================= */
+
+.pulse{
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:var(--red);
+  border:2px solid white;
+  animation:pulse 1.7s infinite;
+}
+
+@keyframes pulse{
+
+  0%{
+    box-shadow:0 0 0 0 rgba(239,91,91,.6);
+  }
+
+  70%{
+    box-shadow:0 0 0 15px rgba(239,91,91,0);
+  }
+
+  100%{
+    box-shadow:0 0 0 0 rgba(239,91,91,0);
+  }
+
+}
+
+.leaflet-popup-content-wrapper{
+  background:#0e1f2b;
+  color:#eaf2f6;
+}
+
+.leaflet-popup-tip{
+  background:#0e1f2b;
+}
+
+.popup-title{
+  font-weight:bold;
+  font-size:12px;
+  margin-bottom:5px;
+}
+
+.popup-text{
+  font-size:10px;
+  color:#7c94a3;
+  margin:3px 0;
+}
+
+.popup-button{
+  margin-top:7px;
+  padding:5px 9px;
+  background:#2fd6e8;
+  color:#06232c;
+  border-radius:5px;
+  font-size:10px;
+  font-weight:bold;
+  cursor:pointer;
+  display:inline-block;
+}
+
+/* =========================
+RESPONSIVE
+========================= */
+
+@media(max-width:900px){
+
+  .body-grid,
+  .detail-grid{
+    grid-template-columns:1fr;
+  }
+
+  .stats{
+    grid-template-columns:1fr 1fr;
+  }
+
+}
+
+</style>
+</head>
+
+
+<body>
+
+<div id="loading">
+
+  <div class="loading-icon">
+    🌊
+  </div>
+
+  <div class="loading-text">
+    Mengambil master data dari Google Sheets...
+  </div>
+
+</div>
+
+
+<div id="app">
+
+<!-- ==================================================
+MAIN VIEW
+================================================== -->
+
+<div id="mainView">
+
+<header class="topbar">
+
+  <div class="topbar-left">
+
+    <div class="logo">
+      🌊
+    </div>
+
+    <div>
+
+      <div class="brand-title">
+        IBEQ Main Dashboard
+      </div>
+
+      <div class="brand-sub">
+        Visualize, analyze, and manage environmental quality in one unified platform.
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="topbar-center">
+
+    <select class="module-select">
+
+      <option>
+        Oil Spill Monitoring
+      </option>
+
+    </select>
+
+  </div>
+
+
+  <div class="topbar-right">
+
+    <div class="icon-btn">
+      ⧉
+    </div>
+
+    <div
+      class="date-chip"
+      id="clock">
+    </div>
+
+    <button class="share-btn">
+      Share or Export ⤓
+    </button>
+
+    <div class="avatar">
+      AR
+    </div>
+
+  </div>
+
+</header>
+
+
+<div class="body-grid">
+
+<!-- LEFT PANEL -->
+
+<div class="panel">
+
+  <div class="panel-header">
+
+    <span>
+      Titik Lokasi Oil Spill Terdeteksi
+    </span>
+
+    <span class="dot">
+      ●
+    </span>
+
+  </div>
+
+
+  <div class="panel-body">
+
+    <div class="section-label">
+      Lokasi Aktif & Dalam Pemantauan
+    </div>
+
+
+    <table>
+
+      <thead>
+
+        <tr>
+
+          <th>No</th>
+
+          <th>Lokasi</th>
+
+          <th>Status</th>
+
+        </tr>
+
+      </thead>
+
+
+      <tbody id="locationTable">
+      </tbody>
+
+    </table>
+
+
+    <div class="section-label">
+      Legenda
+    </div>
+
+
+    <div class="legend-row">
+
+      <div
+        class="swatch"
+        style="background:#ef5b5b">
+      </div>
+
+      Titik Oil Spill Aktif
+
+    </div>
+
+
+    <div class="legend-row">
+
+      <div
+        class="swatch"
+        style="background:#e8c547">
+      </div>
+
+      Dalam Pemulihan
+
+    </div>
+
+
+    <div class="legend-row">
+
+      <div
+        class="swatch"
+        style="background:#4fd1a5">
+      </div>
+
+      Pemulihan Selesai
+
+    </div>
+
+
+    <div class="section-label">
+      Cara Pakai
+    </div>
+
+
+    <div class="info-text">
+
+      Klik titik pada peta atau baris pada tabel
+      untuk membuka detail lokasi oil spill.
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- MAIN MAP -->
+
+<div class="panel map-panel">
+
+  <div class="panel-header">
+
+    <span>
+      Peta Sebaran Titik Oil Spill — Indonesia
+    </span>
+
+    <span class="dot">
+      ●
+    </span>
+
+  </div>
+
+
+  <div class="map-wrap">
+
+    <div id="mainMap"></div>
+
+
+    <div class="map-title">
+      Data master Google Sheets · otomatis
+    </div>
+
+  </div>
+
+</div>
+
+</div>
+
+
+<!-- STATS -->
+
+<div class="stats">
+
+
+  <div class="stat">
+
+    <div class="stat-label">
+      Total Titik Terdeteksi
+    </div>
+
+    <div
+      class="stat-value"
+      id="total"
+      style="color:#2fd6e8">
+      0
+    </div>
+
+  </div>
+
+
+  <div class="stat">
+
+    <div class="stat-label">
+      Status Aktif
+    </div>
+
+    <div
+      class="stat-value"
+      id="active"
+      style="color:#ef5b5b">
+      0
+    </div>
+
+  </div>
+
+
+  <div class="stat">
+
+    <div class="stat-label">
+      Dalam Pemulihan
+    </div>
+
+    <div
+      class="stat-value"
+      id="recovery"
+      style="color:#e8c547">
+      0
+    </div>
+
+  </div>
+
+
+  <div class="stat">
+
+    <div class="stat-label">
+      Pemulihan Selesai
+    </div>
+
+    <div
+      class="stat-value"
+      id="completed"
+      style="color:#4fd1a5">
+      0
+    </div>
+
+  </div>
+
+
+</div>
+
+</div>
+
+
+<!-- ==================================================
+DETAIL VIEW
+================================================== -->
+
+<div id="detailView">
+
+<header class="topbar">
+
+  <div class="topbar-left">
+
+    <div class="logo">
+      🌊
+    </div>
+
+    <div>
+
+      <div class="brand-title">
+        IBEQ Main Dashboard
+      </div>
+
+      <div class="brand-sub">
+        Oil Spill Monitoring
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="topbar-center">
+
+    <button
+      class="back-btn"
+      onclick="showMain()">
+
+      ← Kembali ke Peta Utama
+
+    </button>
+
+  </div>
+
+
+  <div class="topbar-right">
+
+    <div
+      class="date-chip"
+      id="clock2">
+    </div>
+
+    <button class="share-btn">
+      Share or Export ⤓
+    </button>
+
+    <div class="avatar">
+      AR
+    </div>
+
+  </div>
+
+</header>
+
+
+<div class="detail-grid">
+
+<!-- DETAIL LEFT -->
+
+<div class="panel detail-left">
+
+  <div class="panel-header">
+
+    <span id="detailTitle">
+      Detail Lokasi
+    </span>
+
+    <span class="dot">
+      ●
+    </span>
+
+  </div>
+
+
+  <div class="panel-body">
+
+    <div class="mini-grid">
+
+
+      <div class="mini-stat">
+
+        <div
+          class="mini-value"
+          id="detailVillage">
+          -
+        </div>
+
+        <div class="mini-label">
+          Desa berpotensi terdampak
+        </div>
+
+      </div>
+
+
+      <div class="mini-stat">
+
+        <div
+          class="mini-value"
+          id="detailPolluted">
+          -
+        </div>
+
+        <div class="mini-label">
+          Estimasi luasan pencemar
+        </div>
+
+      </div>
+
+
+      <div class="mini-stat">
+
+        <div
+          class="mini-value"
+          id="detailCoral">
+          -
+        </div>
+
+        <div class="mini-label">
+          Terumbu karang terdampak
+        </div>
+
+      </div>
+
+
+      <div class="mini-stat">
+
+        <div
+          class="mini-value"
+          id="detailDate">
+          -
+        </div>
+
+        <div class="mini-label">
+          Tanggal kejadian
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="section-label">
+      Luas Ekosistem Terdampak
+    </div>
+
+
+    <table class="info-table">
+
+      <tbody>
+
+        <tr>
+
+          <td>
+            Mangrove
+          </td>
+
+          <td id="mangroveArea">
+            -
+          </td>
+
+        </tr>
+
+
+        <tr>
+
+          <td>
+            Terumbu Karang
+          </td>
+
+          <td id="coralArea">
+            -
+          </td>
+
+        </tr>
+
+
+        <tr>
+
+          <td>
+            Padang Lamun
+          </td>
+
+          <td id="seagrassArea">
+            -
+          </td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+
+    <div class="section-label">
+      Informasi Kejadian
+    </div>
+
+
+    <table class="info-table">
+
+      <tbody>
+
+        <tr>
+
+          <td>
+            Penyebab
+          </td>
+
+          <td id="cause">
+            -
+          </td>
+
+        </tr>
+
+
+        <tr>
+
+          <td>
+            Pihak terkait
+          </td>
+
+          <td id="parties">
+            -
+          </td>
+
+        </tr>
+
+
+        <tr>
+
+          <td>
+            Volume tumpahan
+          </td>
+
+          <td id="volume">
+            -
+          </td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+
+    <div class="section-label">
+      Penanganan
+    </div>
+
+    <div
+      class="info-text"
+      id="handling">
+      -
+    </div>
+
+
+    <div class="section-label">
+      Upaya Mitigasi
+    </div>
+
+    <div
+      class="info-text"
+      id="mitigation">
+      -
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- DETAIL MAP -->
+
+<div class="panel detail-map">
+
+  <div class="panel-header">
+
+    <span>
+      Peta Detail Lokasi
+    </span>
+
+    <span class="dot">
+      ●
+    </span>
+
+  </div>
+
+
+  <div class="map-wrap">
+
+    <div id="detailMap1"></div>
+
+    <div
+      id="detailMap2"
+      style="display:none">
+    </div>
+
+
+    <div class="map-tabs">
+
+      <div
+        class="map-tab active"
+        id="tab1"
+        onclick="switchTab('spill')">
+
+        Deteksi Oil Spill
+
+      </div>
+
+
+      <div
+        class="map-tab"
+        id="tab2"
+        onclick="switchTab('village')">
+
+        Wilayah Desa Terdampak
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+</div>
+
+
+<!-- CHART -->
+
+<div class="panel chart-panel">
+
+  <div class="panel-header">
+
+    <span>
+      Grafik Estimasi Luas Ekosistem Terdampak
+    </span>
+
+    <span class="dot">
+      ●
+    </span>
+
+  </div>
+
+
+  <div class="chart-wrap">
+
+    <canvas id="ecoChart"></canvas>
+
+  </div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+GOOGLE SHEETS CSV
+===================================================== */
+
+const SHEET_URL =
+'https://docs.google.com/spreadsheets/d/e/2PACX-1vRvzYTFHbHXRQiIYY_Tyz3uACtSOIoWQPvCAuaDl1mJ0iM6xX2VmD-TerBZ2mnMLuD1FTjiivdjl3Ru/pub?gid=2131855490&single=true&output=csv';
+
+
+let data = [];
+
+let mainMap = null;
+
+let detailMap1 = null;
+
+let detailMap2 = null;
+
+let chart = null;
+
+
+/* =====================================================
+CSV PARSER
+Tidak menggunakan PapaParse
+===================================================== */
+
+function parseCSV(text){
+
+  const rows = [];
+
+  let row = [];
+
+  let value = '';
+
+  let quoted = false;
+
+
+  for(let i=0;i<text.length;i++){
+
+    const char = text[i];
+
+
+    if(char === '"'){
+
+      if(
+        quoted &&
+        text[i+1] === '"'
+      ){
+
+        value += '"';
+
+        i++;
+
+      }else{
+
+        quoted = !quoted;
+
+      }
+
+    }
+
+    else if(
+      char === ',' &&
+      !quoted
+    ){
+
+      row.push(value);
+
+      value = '';
+
+    }
+
+    else if(
+      (char === '\n' || char === '\r') &&
+      !quoted
+    ){
+
+      if(char === '\r' && text[i+1] === '\n'){
+        i++;
+      }
+
+      row.push(value);
+
+      if(
+        row.some(
+          x => x.trim() !== ''
+        )
+      ){
+
+        rows.push(row);
+
+      }
+
+      row = [];
+
+      value = '';
+
+    }
+
+    else{
+
+      value += char;
+
+    }
+
+  }
+
+
+  if(value !== '' || row.length){
+
+    row.push(value);
+
+    rows.push(row);
+
+  }
+
+
+  if(rows.length === 0){
+
+    return [];
+
+  }
+
+
+  const headers =
+    rows[0].map(
+      h =>
+        h
+        .replace(/^\uFEFF/,'')
+        .trim()
+    );
+
+
+  return rows.slice(1).map(row=>{
+
+    const obj = {};
+
+    headers.forEach(
+      (header,index)=>{
+
+        obj[header] =
+          (row[index] || '')
+          .trim();
+
+      }
+    );
+
+    return obj;
+
+  });
+
+}
+
+
+/* =====================================================
+NUMBER
+===================================================== */
+
+function num(value){
+
+  if(!value){
+    return 0;
+  }
+
+  let x =
+    String(value)
+    .trim();
+
+  /*
+  Format:
+  1782,57
+  211,105
+  */
+
+  x =
+    x
+    .replace(/\./g,'')
+    .replace(',','.');
+
+
+  const result =
+    parseFloat(x);
+
+
+  return isNaN(result)
+    ? 0
+    : result;
+
+}
+
+
+/* =====================================================
+POLYGON
+===================================================== */
+
+function polygon(value){
+
+  if(!value){
+    return [];
+  }
+
+
+  const matches =
+    String(value).match(
+      /-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?/g
+    );
+
+
+  if(!matches){
+    return [];
+  }
+
+
+  return matches.map(pair=>{
+
+    const parts =
+      pair.split(',');
+
+
+    return [
+
+      parseFloat(parts[0]),
+
+      parseFloat(parts[1])
+
+    ];
+
+  });
+
+}
+
+
+/* =====================================================
+ESCAPE HTML
+===================================================== */
+
+function esc(value){
+
+  return String(
+    value ?? ''
+  )
+  .replace(/&/g,'&amp;')
+  .replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;')
+  .replace(/'/g,'&#039;');
+
+}
+
+
+/* =====================================================
+STATUS
+===================================================== */
+
+function statusInfo(status){
+
+  const s =
+    String(status || 'aktif')
+    .toLowerCase()
+    .trim();
+
+
+  if(
+    s.includes('selesai')
+  ){
+
+    return {
+      label:'Selesai',
+      className:'status-selesai',
+      color:'#4fd1a5'
+    };
+
+  }
+
+
+  if(
+    s.includes('pemulihan') ||
+    s.includes('recovery')
+  ){
+
+    return {
+      label:'Pemulihan',
+      className:'status-pemulihan',
+      color:'#e8c547'
+    };
+
+  }
+
+
+  return {
+
+    label:'Aktif',
+    className:'status-aktif',
+    color:'#ef5b5b'
+
+  };
+
+}
+
+
+/* =====================================================
+LOAD DATA
+===================================================== */
+
+fetch(SHEET_URL)
+
+.then(response=>{
+
+  if(!response.ok){
+
+    throw new Error(
+      'Google Sheets tidak dapat diakses.'
+    );
+
+  }
+
+  return response.text();
+
+})
+
+
+.then(csv=>{
+
+  console.log(
+    'CSV Google Sheets:',
+    csv
+  );
+
+
+  const rows =
+    parseCSV(csv);
+
+
+  console.log(
+    'Rows:',
+    rows
+  );
+
+
+  data =
+    rows
+    .filter(row => row['Lokasi'])
+    .map((row,index)=>{
+
+      return {
+
+        id:
+          String(
+            row['No'] ||
+            index+1
+          ),
+
+        lokasi:
+          row['Lokasi'] || '-',
+
+        tanggal:
+          row['Tanggal'] || '-',
+
+        lat:
+          parseFloat(
+            String(
+              row['Latitude'] || ''
+            ).replace(',','.')
+          ),
+
+        lng:
+          parseFloat(
+            String(
+              row['Longitude'] || ''
+            ).replace(',','.')
+          ),
+
+        status:
+          row['Status'] || 'Aktif',
+
+        oilPolygon:
+          polygon(
+            row['Polygon Oil Spill']
+          ),
+
+        penyebab:
+          row['Penyebab'] || '-',
+
+        pihak:
+          row['Pihak yang terkait'] || '-',
+
+        volume:
+          row['Volume Tumpahan'] || '-',
+
+        pencemar:
+          row['Estimasi Luasan Pencemar'] || '-',
+
+        ekosistem:
+          row['Ekosistem Terdampak'] || '-',
+
+        coral:
+          num(
+            row[
+              'Potensi Luas Terumbu Karang Terdampak (ha)'
+            ]
+          ),
+
+        coralPolygon:
+          polygon(
+            row['Polygon Terumbu Karang']
+          ),
+
+        lamun:
+          num(
+            row[
+              'Potensi Luas Padang Lamun Terdampak (ha)'
+            ]
+          ),
+
+        lamunPolygon:
+          polygon(
+            row['Polygon Padang Lamun']
+          ),
+
+        mangrove:
+          num(
+            row[
+              'Potensi Luas Mangrove Terdampak (ha)'
+            ]
+          ),
+
+        mangrovePolygon:
+          polygon(
+            row['Polygon Mangrove']
+          ),
+
+        penanganan:
+          row['Penanganan'] || '-',
+
+        mitigasi:
+          row['Upaya Mitigasi'] || '-'
+
+      };
+
+    });
+
+
+  console.log(
+    'DATA FINAL:',
+    data
+  );
+
+
+  if(data.length === 0){
+
+    throw new Error(
+      'Data berhasil dibaca tetapi kolom Lokasi tidak ditemukan.'
+    );
+
+  }
+
+
+  initialize();
+
+})
+
+
+.catch(error=>{
+
+  console.error(error);
+
+
+  document.querySelector(
+    '#loading'
+  ).innerHTML = `
+
+    <div class="loading-icon">
+      ⚠️
+    </div>
+
+    <div class="loading-error">
+
+      <b>
+        Gagal mengambil data Google Sheets
+      </b>
+
+      <br><br>
+
+      ${esc(error.message)}
+
+    </div>
+
+  `;
+
+});
+
+
+/* =====================================================
+INITIALIZE
+===================================================== */
+
+function initialize(){
+
+  renderTable();
+
+  updateStats();
+
+  initMainMap();
+
+  document.getElementById(
+    'loading'
+  ).style.display='none';
+
+}
+
+
+/* =====================================================
+TABLE
+===================================================== */
+
+function renderTable(){
+
+  const tbody =
+    document.getElementById(
+      'locationTable'
+    );
+
+
+  tbody.innerHTML='';
+
+
+  data.forEach((item,index)=>{
+
+    const status =
+      statusInfo(item.status);
+
+
+    const tr =
+      document.createElement('tr');
+
+
+    tr.innerHTML = `
+
+      <td>
+        ${index+1}
+      </td>
+
+      <td>
+        ${esc(item.lokasi)}
+      </td>
+
+      <td>
+
+        <span
+          class="status ${status.className}">
+
+          ${status.label}
+
+        </span>
+
+      </td>
+
+    `;
+
+
+    tr.onclick =
+      () => showDetail(item.id);
+
+
+    tbody.appendChild(tr);
+
+  });
+
+}
+
+
+/* =====================================================
+STATS
+===================================================== */
+
+function updateStats(){
+
+  document.getElementById(
+    'total'
+  ).textContent =
+    data.length;
+
+
+  document.getElementById(
+    'active'
+  ).textContent =
+    data.filter(
+      x =>
+        statusInfo(x.status).label === 'Aktif'
+    ).length;
+
+
+  document.getElementById(
+    'recovery'
+  ).textContent =
+    data.filter(
+      x =>
+        statusInfo(x.status).label === 'Pemulihan'
+    ).length;
+
+
+  document.getElementById(
+    'completed'
+  ).textContent =
+    data.filter(
+      x =>
+        statusInfo(x.status).label === 'Selesai'
+    ).length;
+
+}
+
+
+/* =====================================================
+MAIN MAP
+===================================================== */
+
+function initMainMap(){
+
+  mainMap =
+    L.map(
+      'mainMap'
+    )
+    .setView(
+      [-2.5,118],
+      5
+    );
+
+
+  L.tileLayer(
+    'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    {
+      subdomains:'abcd',
+      maxZoom:19
+    }
+  ).addTo(mainMap);
+
+
+  data.forEach(item=>{
+
+    if(
+      !isFinite(item.lat) ||
+      !isFinite(item.lng)
+    ){
+
+      return;
+
+    }
+
+
+    const status =
+      statusInfo(item.status);
+
+
+    const icon =
+      L.divIcon({
+
+        className:'',
+
+        html:`
+
+          <div
+            class="pulse"
+            style="
+              background:${status.color};
+            ">
+          </div>
+
+        `,
+
+        iconSize:[16,16],
+
+        iconAnchor:[8,8]
+
+      });
+
+
+    const marker =
+      L.marker(
+        [item.lat,item.lng],
+        {icon}
+      )
+      .addTo(mainMap);
+
+
+    marker.bindPopup(`
+
+      <div class="popup-title">
+
+        ${esc(item.lokasi)}
+
+      </div>
+
+      <div class="popup-text">
+
+        Tanggal:
+        ${esc(item.tanggal)}
+
+      </div>
+
+      <div class="popup-text">
+
+        Penyebab:
+        ${esc(item.penyebab)}
+
+      </div>
+
+      <div class="popup-text">
+
+        Koordinat:
+        ${item.lat.toFixed(6)},
+        ${item.lng.toFixed(6)}
+
+      </div>
+
+      <div
+        class="popup-button"
+        onclick="showDetail('${item.id}')">
+
+        Lihat Detail →
+
+      </div>
+
+    `);
+
+  });
+
+}
+
+
+/* =====================================================
+SHOW DETAIL
+===================================================== */
+
+function showDetail(id){
+
+  const item =
+    data.find(
+      x =>
+        String(x.id) === String(id)
+    );
+
+
+  if(!item){
+    return;
+  }
+
+
+  document.getElementById(
+    'mainView'
+  ).style.display='none';
+
+
+  document.getElementById(
+    'detailView'
+  ).style.display='block';
+
+
+  document.getElementById(
+    'detailTitle'
+  ).textContent =
+    item.lokasi;
+
+
+  document.getElementById(
+    'detailDate'
+  ).textContent =
+    item.tanggal;
+
+
+  document.getElementById(
+    'detailPolluted'
+  ).textContent =
+    item.pencemar;
+
+
+  document.getElementById(
+    'detailCoral'
+  ).textContent =
+    item.coral.toLocaleString(
+      'id-ID'
+    ) + ' Ha';
+
+
+  document.getElementById(
+    'coralArea'
+  ).textContent =
+    item.coral.toLocaleString(
+      'id-ID'
+    ) + ' Ha';
+
+
+  document.getElementById(
+    'seagrassArea'
+  ).textContent =
+    item.lamun.toLocaleString(
+      'id-ID'
+    ) + ' Ha';
+
+
+  document.getElementById(
+    'mangroveArea'
+  ).textContent =
+    item.mangrove.toLocaleString(
+      'id-ID'
+    ) + ' Ha';
+
+
+  document.getElementById(
+    'cause'
+  ).textContent =
+    item.penyebab;
+
+
+  document.getElementById(
+    'parties'
+  ).textContent =
+    item.pihak;
+
+
+  document.getElementById(
+    'volume'
+  ).textContent =
+    item.volume;
+
+
+  document.getElementById(
+    'handling'
+  ).textContent =
+    item.penanganan;
+
+
+  document.getElementById(
+    'mitigation'
+  ).textContent =
+    item.mitigasi;
+
+
+  /*
+    Coba baca jumlah desa dari
+    kolom Ekosistem Terdampak.
+  */
+
+  const village =
+    item.ekosistem.match(
+      /(\d+)\s*desa/i
+    );
+
+
+  document.getElementById(
+    'detailVillage'
+  ).textContent =
+    village
+    ? '±' + village[1]
+    : '-';
+
+
+  initDetailMaps(item);
+
+  updateChart(item);
+
+}
+
+
+/* =====================================================
+DETAIL MAP
+===================================================== */
+
+function initDetailMaps(item){
+
+  if(!detailMap1){
+
+    detailMap1 =
+      L.map(
+        'detailMap1'
+      )
+      .setView(
+        [item.lat,item.lng],
+        13
+      );
+
+
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom:18
+      }
+    ).addTo(detailMap1);
+
+
+    detailMap2 =
+      L.map(
+        'detailMap2'
+      )
+      .setView(
+        [item.lat,item.lng],
+        13
+      );
+
+
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom:18
+      }
+    ).addTo(detailMap2);
+
+  }
+
+
+  clearMap(detailMap1);
+
+  clearMap(detailMap2);
+
+
+  detailMap1.setView(
+    [item.lat,item.lng],
+    13
+  );
+
+
+  detailMap2.setView(
+    [item.lat,item.lng],
+    13
+  );
+
+
+  /* =====================
+  TITIK KAPAL KARAM
+  ===================== */
+
+  const shipIcon =
+    L.divIcon({
+
+      className:'',
+
+      html:`
+
+        <div
+          style="
+            width:14px;
+            height:14px;
+            background:#facc15;
+            border:2px solid white;
+            border-radius:50%;
+          ">
+        </div>
+
+      `,
+
+      iconSize:[14,14],
+
+      iconAnchor:[7,7]
+
+    });
+
+
+  L.marker(
+    [item.lat,item.lng],
+    {
+      icon:shipIcon
+    }
+  )
+  .addTo(detailMap1)
+  .bindPopup(
+    '<div class="popup-title">Titik Kapal Karam</div>'
+  );
+
+
+  L.marker(
+    [item.lat,item.lng],
+    {
+      icon:shipIcon
+    }
+  )
+  .addTo(detailMap2)
+  .bindPopup(
+    '<div class="popup-title">Titik Kapal Karam</div>'
+  );
+
+
+  /* =====================
+  OIL SPILL
+  ===================== */
+
+  if(
+    item.oilPolygon.length > 2
+  ){
+
+    L.polygon(
+      item.oilPolygon,
+      {
+        color:'#ef4444',
+        fillColor:'#ef4444',
+        fillOpacity:.55,
+        weight:1
+      }
+    )
+    .addTo(detailMap1)
+    .bindPopup(
+      '<div class="popup-title">Area Oil Spill</div>'
+    );
+
+  }
+
+
+  /* =====================
+  TERUMBU KARANG
+  ===================== */
+
+  if(
+    item.coralPolygon.length > 2
+  ){
+
+    L.polygon(
+      item.coralPolygon,
+      {
+        color:'#f5deb3',
+        fillColor:'#f5deb3',
+        fillOpacity:.5,
+        weight:1
+      }
+    )
+    .addTo(detailMap1)
+    .bindPopup(
+      '<div class="popup-title">Terumbu Karang</div>'
+    );
+
+  }
+
+
+  /* =====================
+  PADANG LAMUN
+  ===================== */
+
+  if(
+    item.lamunPolygon.length > 2
+  ){
+
+    L.polygon(
+      item.lamunPolygon,
+      {
+        color:'#f2994a',
+        fillColor:'#f2994a',
+        fillOpacity:.5,
+        weight:1
+      }
+    )
+    .addTo(detailMap1)
+    .bindPopup(
+      '<div class="popup-title">Padang Lamun</div>'
+    );
+
+  }
+
+
+  /* =====================
+  MANGROVE
+  ===================== */
+
+  if(
+    item.mangrovePolygon.length > 2
+  ){
+
+    L.polygon(
+      item.mangrovePolygon,
+      {
+        color:'#4fd1a5',
+        fillColor:'#4fd1a5',
+        fillOpacity:.5,
+        weight:1
+      }
+    )
+    .addTo(detailMap1)
+    .bindPopup(
+      '<div class="popup-title">Mangrove</div>'
+    );
+
+  }
+
+
+  /*
+    MOCKUP DESA TERDAMPAK
+  */
+
+  const villages = [
+
+    {
+      name:'Uiasa',
+      lat:item.lat+.07,
+      lng:item.lng-.01
+    },
+
+    {
+      name:'Hansisi',
+      lat:item.lat+.05,
+      lng:item.lng+.015
+    },
+
+    {
+      name:'Bokonusan',
+      lat:item.lat+.025,
+      lng:item.lng-.015
+    },
+
+    {
+      name:'Akle',
+      lat:item.lat+.01,
+      lng:item.lng+.02
+    }
+
+  ];
+
+
+  villages.forEach(v=>{
+
+    const d=.008;
+
+
+    L.polygon(
+
+      [
+
+        [v.lat-d,v.lng-d],
+
+        [v.lat-d,v.lng+d],
+
+        [v.lat+d,v.lng+d],
+
+        [v.lat+d,v.lng-d]
+
+      ],
+
+      {
+        color:'#ef5b5b',
+        fillColor:'#ef5b5b',
+        fillOpacity:.25,
+        weight:1
+      }
+
+    )
+
+    .addTo(detailMap2)
+
+    .bindTooltip(
+      v.name,
+      {
+        permanent:true,
+        direction:'center'
+      }
+    );
+
+  });
+
+
+  setTimeout(()=>{
+
+    detailMap1.invalidateSize();
+
+    detailMap2.invalidateSize();
+
+  },200);
+
+}
+
+
+/* =====================================================
+CLEAR MAP
+===================================================== */
+
+function clearMap(map){
+
+  map.eachLayer(layer=>{
+
+    if(
+      !(layer instanceof L.TileLayer)
+    ){
+
+      map.removeLayer(layer);
+
+    }
+
+  });
+
+}
+
+
+/* =====================================================
+TAB
+===================================================== */
+
+function switchTab(type){
+
+  const map1 =
+    document.getElementById(
+      'detailMap1'
+    );
+
+  const map2 =
+    document.getElementById(
+      'detailMap2'
+    );
+
+
+  const tab1 =
+    document.getElementById(
+      'tab1'
+    );
+
+  const tab2 =
+    document.getElementById(
+      'tab2'
+    );
+
+
+  if(type === 'spill'){
+
+    map1.style.display='block';
+
+    map2.style.display='none';
+
+    tab1.classList.add('active');
+
+    tab2.classList.remove('active');
+
+
+    setTimeout(
+      ()=>detailMap1.invalidateSize(),
+      100
+    );
+
+  }else{
+
+    map1.style.display='none';
+
+    map2.style.display='block';
+
+    tab1.classList.remove('active');
+
+    tab2.classList.add('active');
+
+
+    setTimeout(
+      ()=>detailMap2.invalidateSize(),
+      100
+    );
+
+  }
+
+}
+
+
+/* =====================================================
+CHART
+===================================================== */
+
+function updateChart(item){
+
+  const values = [
+
+    item.mangrove,
+
+    item.coral,
+
+    item.lamun
+
+  ];
+
+
+  if(chart){
+
+    chart.data.datasets[0].data =
+      values;
+
+    chart.update();
+
+    return;
+
+  }
+
+
+  const ctx =
+    document
+      .getElementById('ecoChart')
+      .getContext('2d');
+
+
+  chart =
+    new Chart(
+      ctx,
+      {
+
+        type:'bar',
+
+        data:{
+
+          labels:[
+            'Mangrove',
+            'Terumbu Karang',
+            'Padang Lamun'
+          ],
+
+          datasets:[
+
+            {
+
+              label:'Luas Terdampak (Ha)',
+
+              data:values,
+
+              backgroundColor:[
+                '#4fd1a5',
+                '#f5deb3',
+                '#f2994a'
+              ],
+
+              borderRadius:6
+
+            }
+
+          ]
+
+        },
+
+
+        options:{
+
+          responsive:true,
+
+          maintainAspectRatio:false,
+
+          plugins:{
+
+            legend:{
+              display:false
+            }
+
+          },
+
+
+          scales:{
+
+            x:{
+
+              ticks:{
+                color:'#7c94a3'
+              },
+
+              grid:{
+                color:'rgba(56,204,224,.08)'
+              }
+
+            },
+
+            y:{
+
+              beginAtZero:true,
+
+              ticks:{
+                color:'#7c94a3'
+              },
+
+              grid:{
+                color:'rgba(56,204,224,.08)'
+              }
+
+            }
+
+          }
+
+        }
+
+      }
+    );
+
+}
+
+
+/* =====================================================
+BACK TO MAIN
+===================================================== */
+
+function showMain(){
+
+  document.getElementById(
+    'detailView'
+  ).style.display='none';
+
+
+  document.getElementById(
+    'mainView'
+  ).style.display='block';
+
+
+  setTimeout(
+    ()=>mainMap.invalidateSize(),
+    200
+  );
+
+}
+
+
+/* =====================================================
+CLOCK
+===================================================== */
+
+function updateClock(){
+
+  const d =
+    new Date();
+
+
+  const pad =
+    n =>
+      String(n).padStart(2,'0');
+
+
+  const text =
+    pad(d.getDate()) +
+    '/' +
+    pad(d.getMonth()+1) +
+    '/' +
+    d.getFullYear() +
+    ' ' +
+    pad(d.getHours()) +
+    ':' +
+    pad(d.getMinutes()) +
+    ' WIB';
+
+
+  document.getElementById(
+    'clock'
+  ).textContent = text;
+
+
+  document.getElementById(
+    'clock2'
+  ).textContent = text;
+
+}
+
+
+updateClock();
+
+setInterval(
+  updateClock,
+  60000
+);
+
+</script>
+
+</body>
+</html>
